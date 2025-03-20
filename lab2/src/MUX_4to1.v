@@ -13,6 +13,13 @@ module MUX_4to1 (
 	output reg		result
 );
 
+always @(*) begin
+  case(select)
+    2'b00: result = src1;
+    2'b01: result = src2;
+    2'b10: result = src3;
+    2'b11: result = src4;
+  endcase
+end
 
 endmodule
-
