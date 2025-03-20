@@ -18,4 +18,40 @@ module ALU_1bit (
 	output reg          cout        //1 bit carry out (output)
 );
 
+wire A, B;
+
+MUX_2to1 muxA (
+  .src1(src1),
+  .src2(~src1),
+  .select(Ainvert),
+  .result(A)
+);
+MUX_2to1 muxB (
+  .src1(src2),
+  .src2(~src2),
+  .select(Binvert),
+  .result(B)
+);
+
+wire and_result, or_result, sum_result;
+wire mux_result;
+
+assign and_result = A & B;
+assign or_result = A | B;
+assign sum_result = cin ^ A ^ B;
+
+MUX_4to1 muxResult (
+  .src1(and_result),
+  .src2(or_result),
+  .src3(sum_result),
+  .src4(less),
+  .select(operation),
+  .result(mux_result)
+);
+
+always @(*) begin
+  result = mux_result;
+  cout = (A & B) | (cin & (A ^ B));
+end
+
 endmodule
