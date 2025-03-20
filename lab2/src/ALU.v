@@ -1,3 +1,7 @@
+/*
+ * Student ID: 112550157
+ */
+
 `timescale 1ns/1ps
 `include "ALU_1bit.v"
 module ALU(
@@ -9,9 +13,8 @@ module ALU(
 	output reg              zero,          // 1 bit when the output is 0, zero must be set (output)
 	output reg              cout,          // 1 bit carry out           (output)
 	output reg              overflow       // 1 bit overflow            (output)
-	);
+);
 
 /* Write down your code HERE */
 
 endmodule
-
