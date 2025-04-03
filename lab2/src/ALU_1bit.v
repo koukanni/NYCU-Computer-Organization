@@ -51,7 +51,7 @@ MUX_4to1 muxResult (
 
 always @(*) begin
   result = mux_result;
-  cout = (A & B) | (cin & (A ^ B));
+  cout = (A & B) | (cin & B) | (cin & A);
 end
 
 endmodule
