@@ -13,8 +13,8 @@ module MUX_2to1 (
 
 always @(*) begin
   case(select)
-    1'b0: result = src1;
-    1'b1: result = src2;
+    1'b0: result <= src1;
+    1'b1: result <= src2;
   endcase
 end
 
