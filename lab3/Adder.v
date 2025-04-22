@@ -1,4 +1,6 @@
-// student ID
+/*
+ * Student ID: 112550157
+ */
 module Adder(
 	src1_i,
 	src2_i,
@@ -18,4 +20,4 @@ output [32-1:0]	 sum_o;
 
 
 
-endmodule                  
+endmodule

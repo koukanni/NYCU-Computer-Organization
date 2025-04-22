@@ -1,4 +1,6 @@
-// student ID
+/*
+ * Student ID: 112550157
+ */
 module ALU(
 	src1_i,
 	src2_i,
@@ -26,10 +28,3 @@ always @(*) begin
 end
 
 endmodule
-
-
-
-
-
-                    
-                    

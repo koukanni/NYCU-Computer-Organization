@@ -1,4 +1,6 @@
-// student ID
+/*
+ * Student ID: 112550157
+ */
 module Decoder( 
 	instr_op_i,
 	ALU_op_o,
@@ -29,5 +31,3 @@ always@(*)begin
 end
 
 endmodule
-                
-

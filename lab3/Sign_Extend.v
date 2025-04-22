@@ -1,4 +1,6 @@
-// student ID
+/*
+ * Student ID: 112550157
+ */
 module Sign_Extend(
     data_i,
     data_o
@@ -17,5 +19,4 @@ always @(*) begin
 
 end
           
-endmodule      
-     
+endmodule

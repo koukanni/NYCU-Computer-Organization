@@ -1,4 +1,6 @@
-// student ID
+/*
+ * Student ID: 112550157
+ */
 module MUX_3to1(
                data0_i,
                data1_i,
@@ -25,8 +27,4 @@ always@(*)begin
 
 end
 
-endmodule      
-          
-          
-          
-          
+endmodule
