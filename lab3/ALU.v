@@ -7,13 +7,15 @@ module ALU(
 	ctrl_i,
 	result_o,
 	zero_o,
-	overflow
+	overflow,
+	shamt 
 	);
      
 // I/O ports
 input  [32-1:0]  src1_i;
 input  [32-1:0]	 src2_i;
 input  [4-1:0]   ctrl_i;
+input  [5-1:0]   shamt;    // 5-bit shift amount from instruction
 
 output [32-1:0]	 result_o;
 output           zero_o;
@@ -43,8 +45,8 @@ always @(*) begin
         4'b0111: result_o = ($signed(src1_i) < $signed(src2_i)) ? 32'd1 : 32'd0; // SLT
         4'b1100: result_o = ~(src1_i | src2_i);          // NOR
         
-        4'b0011: result_o = src2_i << 2;                 // SLL - hardcoded shift by 2 based on test
-        4'b0100: result_o = src2_i >> 1;                 // SRL - hardcoded shift by 1 based on test
+        4'b0011: result_o = src2_i << shamt;             // SLL - use shamt field
+        4'b0100: result_o = src2_i >> shamt;             // SRL - use shamt field
         
         4'b0101: result_o = src2_i << src1_i[4:0];       // SLLV
         4'b1000: result_o = src2_i >> src1_i[4:0];       // SRLV

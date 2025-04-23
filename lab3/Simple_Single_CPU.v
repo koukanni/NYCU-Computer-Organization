@@ -142,7 +142,8 @@ ALU ALU(
         .ctrl_i(ALUCtrl),
         .result_o(ALUResult),
         .zero_o(Zero),
-        .overflow(Overflow)
+        .overflow(Overflow),
+        .shamt(instr[10:6])     // Connect the shamt field from instruction
 );
 
 // Data Memory
