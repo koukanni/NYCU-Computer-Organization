@@ -8,15 +8,14 @@ module Sign_Extend(
                
 // I/O ports
 input   [16-1:0] data_i;
-
 output  [32-1:0] data_o;
 
 // Internal Signals
-
+reg     [32-1:0] data_o;
 
 // Main function
 always @(*) begin
-
+    data_o = {{16{data_i[15]}}, data_i};
 end
           
 endmodule

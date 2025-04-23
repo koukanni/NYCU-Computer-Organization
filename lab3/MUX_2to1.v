@@ -18,11 +18,14 @@ input              select_i;
 output  [size-1:0] data_o; 
 
 // Internal Signals
-
+reg     [size-1:0] data_o;
 
 // Main function
 always@(*)begin
-
+    if (select_i == 0)
+        data_o = data0_i;
+    else
+        data_o = data1_i;
 end
 
 endmodule

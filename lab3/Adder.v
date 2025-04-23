@@ -14,10 +14,11 @@ input  [32-1:0]	 src2_i;
 output [32-1:0]	 sum_o;
 
 // Internal Signals
-
+reg    [32-1:0]  sum_o;
 
 // Main function
-
-
+always@(*) begin
+	sum_o = src1_i + src2_i;
+end
 
 endmodule
