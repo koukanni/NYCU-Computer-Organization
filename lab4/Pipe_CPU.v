@@ -125,7 +125,7 @@ Decoder Control(
   .MemtoReg_o(MemtoReg)
 );
 
-Sign_Extend Sign_Extend(
+Sign_Extend sign_ext(
   .data_i(IF_ID_INSTR[15:0]),
   .data_o(sign_extended)
 );
