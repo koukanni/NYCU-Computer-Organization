@@ -41,6 +41,7 @@ wire ALUSrc, RegWrite, RegDst, MemRead, MemWrite, MemtoReg;
 // EX stage
 wire [31:0] ID_EX_PC, ID_EX_RSdata, ID_EX_RTdata, ID_EX_SIGN_EXT;
 wire [4:0] ID_EX_RS, ID_EX_RT, ID_EX_RD;
+wire [5:0] ID_EX_FUNCT; // Added wire for function field
 wire [1:0] ID_EX_ALUOp, ID_EX_Branch;
 wire ID_EX_ALUSrc, ID_EX_RegWrite, ID_EX_RegDst, ID_EX_MemRead, ID_EX_MemWrite, ID_EX_MemtoReg;
 
@@ -130,18 +131,18 @@ Sign_Extend Sign_Extend(
 );
 
 // ID/EX pipeline register
-Pipe_Reg #(.size(153)) ID_EX(
+Pipe_Reg #(.size(159)) ID_EX(
   .clk_i(clk_i),
   .rst_i(rst_i),
   .data_i({
     ALUOp, ALUSrc, RegWrite, RegDst, Branch, MemRead, MemWrite, MemtoReg,
     IF_ID_PC, RSdata, RTdata, sign_extended,
-    IF_ID_INSTR[25:21], IF_ID_INSTR[20:16], IF_ID_INSTR[15:11]
+    IF_ID_INSTR[25:21], IF_ID_INSTR[20:16], IF_ID_INSTR[15:11], IF_ID_INSTR[5:0]
   }),
   .data_o({
     ID_EX_ALUOp, ID_EX_ALUSrc, ID_EX_RegWrite, ID_EX_RegDst, ID_EX_Branch, ID_EX_MemRead, ID_EX_MemWrite, ID_EX_MemtoReg,
     ID_EX_PC, ID_EX_RSdata, ID_EX_RTdata, ID_EX_SIGN_EXT,
-    ID_EX_RS, ID_EX_RT, ID_EX_RD
+    ID_EX_RS, ID_EX_RT, ID_EX_RD, ID_EX_FUNCT
   })
 );
 
@@ -161,7 +162,7 @@ MUX_2to1 #(.size(5)) MUX_RegDst(
 );
 
 ALU_Ctrl ALU_Control(
-  .funct_i(ID_EX_SIGN_EXT[5:0]),
+  .funct_i(ID_EX_FUNCT),
   .ALUOp_i(ID_EX_ALUOp),
   .ALUCtrl_o(ALU_ctrl)
 );
