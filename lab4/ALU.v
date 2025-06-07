@@ -1,0 +1,58 @@
+/*
+ * Student ID: 112550157
+ */
+
+module ALU(
+  src1_i,
+  src2_i,
+  ctrl_i,
+  result_o,
+  zero_o,
+  cout,
+  overflow
+);
+
+// I/O ports
+input  [31:0] src1_i;
+input  [31:0] src2_i;
+input  [3:0]  ctrl_i;
+
+output [31:0] result_o;
+output        zero_o;
+output        cout;
+output        overflow;
+
+// Internal signals
+reg    [31:0] result_o;
+
+// Zero flag
+assign zero_o = (result_o == 32'd0);
+
+// Extended results for carry out
+wire [32:0] add_result_extended = {1'b0, src1_i} + {1'b0, src2_i};
+wire [32:0] sub_result_extended = {1'b0, src1_i} - {1'b0, src2_i};
+
+// Carry out
+assign cout = (ctrl_i == 4'b0000) ? add_result_extended[32] :
+        (ctrl_i == 4'b0001) ? sub_result_extended[32] :
+        1'b0;
+
+// Overflow (for ADD and SUB)
+assign overflow = ~((ctrl_i == 4'b0001) ^ (src1_i[31] ^ src2_i[31])) &
+          (src1_i[31] ^ result_o[31]) &
+          ((ctrl_i == 4'b0000) | (ctrl_i == 4'b0001));
+
+// ALU operations
+always @(*) begin
+  case (ctrl_i)
+    4'b0000: result_o <= src1_i + src2_i;                  // ADD
+    4'b0001: result_o <= src1_i - src2_i;                  // SUB
+    4'b0010: result_o <= src1_i & src2_i;                  // AND
+    4'b0011: result_o <= src1_i | src2_i;                  // OR
+    4'b0100: result_o <= ~(src1_i | src2_i);               // NOR
+    4'b0101: result_o <= ($signed(src1_i) < $signed(src2_i)) ? 32'd1 : 32'd0; // SLT
+    default: result_o <= 32'd0;
+  endcase
+end
+
+endmodule
