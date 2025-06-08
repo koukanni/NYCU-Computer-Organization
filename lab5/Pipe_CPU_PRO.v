@@ -1,6 +1,5 @@
 /*
  * Student ID: 112550157
- * FINAL CORRECTED VERSION
  */
 
 `include "Adder.v"
