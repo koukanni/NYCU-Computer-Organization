@@ -44,19 +44,18 @@ always @(*) begin
     idex_flush = 1'b0;
     exmem_flush = 1'b0;
     
-    // Load-use hazard detection
+    // Load-use hazard detection has priority over branch hazard
     if (memread && idex_regt != 5'b0 && 
         ((idex_regt == rs) || (idex_regt == rt))) begin
-        // Stall the pipeline
+        // Stall the pipeline for load-use hazard
         pcwrite = 1'b0;      // Don't update PC
         ifid_write = 1'b0;   // Don't update IF/ID
         idex_flush = 1'b1;   // Insert bubble in ID/EX
     end
-    
-    // Branch hazard: flush stages when branch is taken
-    if (branch) begin
-        ifid_flush = 1'b1;   // Flush IF/ID
-        idex_flush = 1'b1;   // Flush ID/EX
+    // Branch hazard: flush the instruction fetched after the branch
+    else if (branch) begin
+        ifid_flush = 1'b1;   // Flush IF/ID (wrong path instruction)
+        // Don't flush ID/EX - let the branch instruction complete
     end
 end
 
