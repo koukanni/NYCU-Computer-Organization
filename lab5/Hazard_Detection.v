@@ -1,3 +1,7 @@
+/*
+ * Student ID: 112550157
+ */
+
 // ID
 module Hazard_Detection(
     memread,
