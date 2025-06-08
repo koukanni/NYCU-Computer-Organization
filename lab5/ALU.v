@@ -19,6 +19,7 @@ output [31:0] result_o;
 output zero_o;
 
 reg [31:0] result_o;
+reg zero_o;
 
 // ALU operations based on control signal
 always @(*) begin
@@ -38,9 +39,7 @@ always @(*) begin
         default:
             result_o = 32'b0;
     endcase
+    zero_o = (result_o == 32'b0) ? 1'b1 : 1'b0; // Update zero flag
 end
-
-// Zero flag: asserted when result is zero
-assign zero_o = (result_o == 32'b0) ? 1'b1 : 1'b0;
 
 endmodule
