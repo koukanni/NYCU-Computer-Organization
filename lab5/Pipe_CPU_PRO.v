@@ -30,44 +30,255 @@ module Pipe_CPU_PRO(
 input clk_i;
 input rst_i;
 
-// TO DO
-
-// Internal signal
+// Internal signals
 
 // IF stage
-
+wire [31:0] pc_out, pc_in;
+wire [31:0] pc_add4;
+wire [31:0] instr;
 
 // ID stage
+wire [31:0] ifid_pc, ifid_instr;
+wire [31:0] reg_rs_data, reg_rt_data;
+wire [31:0] sign_ext_out;
+wire [1:0] aluop;
+wire alusrc, regwrite, regdst, memread, memwrite, memtoreg;
+wire [1:0] branch;
+wire branch_taken;
+wire [31:0] branch_addr, pc_branch;
 
-
-// EX stage
-
+// EX stage  
+wire [31:0] idex_pc, idex_reg_rs, idex_reg_rt, idex_sign_ext;
+wire [4:0] idex_rs, idex_rt, idex_rd;
+wire [1:0] idex_aluop;
+wire idex_alusrc, idex_regwrite, idex_regdst, idex_memread, idex_memwrite, idex_memtoreg;
+wire [1:0] idex_branch;
+wire [31:0] alu_src1, alu_src2, alu_src2_forward, alu_result;
+wire [4:0] write_reg;
+wire [3:0] alu_ctrl;
+wire alu_zero;
+wire [1:0] forwarda, forwardb;
 
 // MEM stage
-
+wire [31:0] exmem_alu_result, exmem_reg_rt;
+wire [4:0] exmem_write_reg;
+wire exmem_regwrite, exmem_memread, exmem_memwrite, exmem_memtoreg;
+wire [31:0] mem_data;
 
 // WB stage
+wire [31:0] memwb_alu_result, memwb_mem_data;
+wire [4:0] memwb_write_reg;
+wire memwb_regwrite, memwb_memtoreg;
+wire [31:0] write_data;
 
+// Hazard detection signals
+wire pc_write, ifid_write, ifid_flush, idex_flush, exmem_flush;
 
 // Components
 
 // Components in IF stage
+ProgramCounter PC(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .pc_write(pc_write),
+    .pc_in_i(pc_in),
+    .pc_out_o(pc_out)
+);
 
+Instruction_Memory IM(
+    .addr_i(pc_out),
+    .instr_o(instr)
+);
 
+Adder PC_Add4(
+    .src1_i(pc_out),
+    .src2_i(32'd4),
+    .sum_o(pc_add4)
+);
+
+MUX_2to1 PC_MUX(
+    .data0_i(pc_add4),
+    .data1_i(pc_branch),
+    .select_i(branch_taken),
+    .data_o(pc_in)
+);
+
+// IF/ID pipeline register
+Pipe_Reg #(.size(64)) IFID(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .flush(ifid_flush),
+    .write(ifid_write),
+    .data_i({pc_add4, instr}),
+    .data_o({ifid_pc, ifid_instr})
+);
 
 // Components in ID stage
+Hazard_Detection HD(
+    .memread(idex_memread),
+    .instr_i(ifid_instr),
+    .idex_regt(idex_rt),
+    .branch(branch_taken),
+    .pcwrite(pc_write),
+    .ifid_write(ifid_write),
+    .ifid_flush(ifid_flush),
+    .idex_flush(idex_flush),
+    .exmem_flush(exmem_flush)
+);
 
+Reg_File RF(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .RSaddr_i(ifid_instr[25:21]),
+    .RTaddr_i(ifid_instr[20:16]),
+    .RDaddr_i(memwb_write_reg),
+    .RDdata_i(write_data),
+    .RegWrite_i(memwb_regwrite),
+    .RSdata_o(reg_rs_data),
+    .RTdata_o(reg_rt_data)
+);
 
+Decoder DC(
+    .instr_op_i(ifid_instr[31:26]),
+    .ALUOp_o(aluop),
+    .ALUSrc_o(alusrc),
+    .RegWrite_o(regwrite),
+    .RegDst_o(regdst),
+    .Branch_o(branch),
+    .MemRead_o(memread),
+    .MemWrite_o(memwrite),
+    .MemtoReg_o(memtoreg)
+);
 
-// Components in EX stage	   
+Sign_Extend SE(
+    .data_i(ifid_instr[15:0]),
+    .data_o(sign_ext_out)
+);
 
+Shift_Left_Two_32 SL2(
+    .data_i(sign_ext_out),
+    .data_o(branch_addr)
+);
 
+Adder Branch_Add(
+    .src1_i(ifid_pc),
+    .src2_i(branch_addr),
+    .sum_o(pc_branch)
+);
+
+// Branch decision logic (compare in ID stage)
+wire branch_equal;
+assign branch_equal = (reg_rs_data == reg_rt_data);
+assign branch_taken = ((branch == 2'b01) && branch_equal) ||  // BEQ
+                     ((branch == 2'b10) && !branch_equal);   // BNE
+
+// ID/EX pipeline register
+Pipe_Reg #(.size(153)) IDEX(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .flush(idex_flush),
+    .write(1'b1),
+    .data_i({ifid_pc, reg_rs_data, reg_rt_data, sign_ext_out, 
+             ifid_instr[25:21], ifid_instr[20:16], ifid_instr[15:11],
+             aluop, alusrc, regwrite, regdst, memread, memwrite, memtoreg, branch}),
+    .data_o({idex_pc, idex_reg_rs, idex_reg_rt, idex_sign_ext,
+             idex_rs, idex_rt, idex_rd,
+             idex_aluop, idex_alusrc, idex_regwrite, idex_regdst, 
+             idex_memread, idex_memwrite, idex_memtoreg, idex_branch})
+);
+
+// Components in EX stage
+Forwarding_Unit FU(
+    .regwrite_mem(exmem_regwrite),
+    .regwrite_wb(memwb_regwrite),
+    .idex_regs(idex_rs),
+    .idex_regt(idex_rt),
+    .exmem_regd(exmem_write_reg),
+    .memwb_regd(memwb_write_reg),
+    .forwarda(forwarda),
+    .forwardb(forwardb)
+);
+
+MUX_3to1 ForwardA_MUX(
+    .data0_i(idex_reg_rs),
+    .data1_i(write_data),
+    .data2_i(exmem_alu_result),
+    .select_i(forwarda),
+    .data_o(alu_src1)
+);
+
+MUX_3to1 ForwardB_MUX(
+    .data0_i(idex_reg_rt),
+    .data1_i(write_data),
+    .data2_i(exmem_alu_result),
+    .select_i(forwardb),
+    .data_o(alu_src2_forward)
+);
+
+MUX_2to1 ALUSrc_MUX(
+    .data0_i(alu_src2_forward),
+    .data1_i(idex_sign_ext),
+    .select_i(idex_alusrc),
+    .data_o(alu_src2)
+);
+
+// RegDst MUX for selecting write register (5-bit)
+assign write_reg = idex_regdst ? idex_rd : idex_rt;
+
+ALU_Ctrl AC(
+    .funct_i(idex_sign_ext[5:0]),
+    .ALUOp_i(idex_aluop),
+    .ALUCtrl_o(alu_ctrl)
+);
+
+ALU ALU_unit(
+    .src1_i(alu_src1),
+    .src2_i(alu_src2),
+    .ctrl_i(alu_ctrl),
+    .result_o(alu_result),
+    .zero_o(alu_zero)
+);
+
+// EX/MEM pipeline register
+Pipe_Reg #(.size(73)) EXMEM(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .flush(exmem_flush),
+    .write(1'b1),
+    .data_i({alu_result, alu_src2_forward, write_reg,
+             idex_regwrite, idex_memread, idex_memwrite, idex_memtoreg}),
+    .data_o({exmem_alu_result, exmem_reg_rt, exmem_write_reg,
+             exmem_regwrite, exmem_memread, exmem_memwrite, exmem_memtoreg})
+);
 
 // Components in MEM stage
+Data_Memory DM(
+    .clk_i(clk_i),
+    .addr_i(exmem_alu_result),
+    .data_i(exmem_reg_rt),
+    .MemRead_i(exmem_memread),
+    .MemWrite_i(exmem_memwrite),
+    .data_o(mem_data)
+);
 
-
+// MEM/WB pipeline register
+Pipe_Reg #(.size(71)) MEMWB(
+    .clk_i(clk_i),
+    .rst_i(rst_i),
+    .flush(1'b0),
+    .write(1'b1),
+    .data_i({exmem_alu_result, mem_data, exmem_write_reg,
+             exmem_regwrite, exmem_memtoreg}),
+    .data_o({memwb_alu_result, memwb_mem_data, memwb_write_reg,
+             memwb_regwrite, memwb_memtoreg})
+);
 
 // Components in WB stage
-
+MUX_2to1 MemtoReg_MUX(
+    .data0_i(memwb_alu_result),
+    .data1_i(memwb_mem_data),
+    .select_i(memwb_memtoreg),
+    .data_o(write_data)
+);
 
 endmodule
