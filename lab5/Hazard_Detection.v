@@ -53,6 +53,8 @@ always @(*) begin
     end
     // Branch hazard
     else if (branch) begin
+        pcwrite = 1'b0;
+        ifid_write = 1'b0;
         ifid_flush = 1'b1;
     end
 end
