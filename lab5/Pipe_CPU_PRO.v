@@ -226,7 +226,7 @@ Pipe_Reg #(.size(73)) EXMEM(
     .flush(1'b0),
     .write(1'b1),
     .data_i({alu_result, alu_src2_forward, write_reg,
-             idex_regwrite, idex_memread, idex_memwrite, idex_memtoreg}),
+             idex_regwrite & (write_reg != 5'b0), idex_memread, idex_memwrite, idex_memtoreg}),
     .data_o({exmem_alu_result, exmem_reg_rt, exmem_write_reg,
              exmem_regwrite, exmem_memread, exmem_memwrite, exmem_memtoreg})
 );

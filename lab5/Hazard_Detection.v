@@ -44,18 +44,17 @@ always @(*) begin
     idex_flush = 1'b0;
     exmem_flush = 1'b0;
     
+    // Branch taken in EX: load target, squash IF/ID and ID/EX
+    if (branch) begin
+        ifid_flush = 1'b1;
+        idex_flush = 1'b1;
+    end
     // Load-use hazard
-    if (memread && idex_regt != 5'b0 && 
+    else if (memread && idex_regt != 5'b0 &&
         ((idex_regt == rs) || (idex_regt == rt))) begin
         pcwrite = 1'b0;
         ifid_write = 1'b0;
         idex_flush = 1'b1;
-    end
-    // Branch hazard
-    else if (branch) begin
-        pcwrite = 1'b0;
-        ifid_write = 1'b0;
-        ifid_flush = 1'b1;
     end
 end
 
